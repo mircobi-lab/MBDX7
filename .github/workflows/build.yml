@@ -1,0 +1,141 @@
+# Compila MBDX7 su GitHub a ogni aggiornamento del ramo main:
+#  - Mac: VST3 + AU + app, binario universale (Apple Silicon e Intel), firma ad hoc
+#  - Windows: VST3 + app (x64)
+#  - Linux: VST3 + app (x64)
+# Ogni piattaforma passa da pluginval (livello 10). I file pronti finiscono in "Releases".
+# Nessun firmware Yamaha e' coinvolto: il plugin lo legge dalla cartella ROM sul computer.
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    name: macOS universale
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configura
+        run: cmake -S . -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Compila
+        run: cmake --build build --config Release --target MBDX7_VST3 MBDX7_AU MBDX7_Standalone -- -quiet
+      - name: Controlla che sia universale
+        run: lipo -info "build/MBDX7_artefacts/Release/VST3/MBDX7.vst3/Contents/MacOS/MBDX7"
+      - name: Firma ad hoc e comprimi
+        run: |
+          cd build/MBDX7_artefacts/Release
+          codesign --force --deep -s - "VST3/MBDX7.vst3"
+          codesign --force --deep -s - "AU/MBDX7.component"
+          codesign --force --deep -s - "Standalone/MBDX7.app"
+          ditto -c -k --keepParent "VST3/MBDX7.vst3"      "MBDX7-VST3-mac.zip"
+          ditto -c -k --keepParent "AU/MBDX7.component"   "MBDX7-AU-mac.zip"
+          ditto -c -k --keepParent "Standalone/MBDX7.app" "MBDX7-App-mac.zip"
+      - name: Controllo con pluginval
+        run: |
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip
+          unzip -q pv.zip
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 10 --validate-in-process --skip-gui-tests "build/MBDX7_artefacts/Release/VST3/MBDX7.vst3"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: build/MBDX7_artefacts/Release/*.zip
+
+  windows:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configura
+        run: cmake -S . -B build -A x64
+      - name: Compila
+        run: cmake --build build --config Release --target MBDX7_VST3 MBDX7_Standalone
+      - name: Controllo con pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pv.zip
+          Expand-Archive pv.zip -DestinationPath pv
+          $out = & ./pv/pluginval.exe --strictness-level 10 --validate-in-process --skip-gui-tests "build/MBDX7_artefacts/Release/VST3/MBDX7.vst3" 2>&1 | Out-String
+          Write-Output $out
+          if (($out -notmatch "SUCCESS") -or ($out -match "FAILED") -or ($out -match "!!!")) { exit 1 }
+          exit 0
+      - name: Comprimi
+        shell: pwsh
+        run: |
+          $r = "build/MBDX7_artefacts/Release"
+          Compress-Archive -Path "$r/VST3/MBDX7.vst3" -DestinationPath "MBDX7-VST3-win.zip"
+          Compress-Archive -Path "$r/Standalone/MBDX7.exe" -DestinationPath "MBDX7-App-win.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: "MBDX7-*.zip"
+
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dipendenze
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libxcomposite-dev libfreetype-dev libgl1-mesa-dev xvfb
+      - name: Configura e compila
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          CPATH=/usr/include/freetype2 cmake --build build --target MBDX7_VST3 MBDX7_Standalone mbdx7_render
+      - name: Controllo con pluginval
+        run: |
+          curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
+          unzip -q pv.zip
+          xvfb-run -a ./pluginval --strictness-level 10 --validate-in-process --skip-gui-tests build/MBDX7_artefacts/Release/VST3/MBDX7.vst3
+      - name: Comprimi
+        run: |
+          cd build/MBDX7_artefacts/Release
+          zip -qr "$GITHUB_WORKSPACE/MBDX7-VST3-linux.zip" VST3/MBDX7.vst3
+          zip -qj "$GITHUB_WORKSPACE/MBDX7-App-linux.zip" Standalone/MBDX7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: "MBDX7-*.zip"
+
+  release:
+    name: Pubblica in Releases
+    if: github.ref == 'refs/heads/main'
+    needs: [mac, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          name: MBDX7 0.1.${{ github.run_number }}
+          body: |
+            Compilato automaticamente da GitHub dal commit ${{ github.sha }}.
+            Il firmware non e' incluso: va messo in Documenti/MBStudio91/MBDX7 (vedi README).
+
+            **Mac** (Apple Silicon e Intel, macOS 11 o successivo)
+            - MBDX7-VST3-mac.zip in ~/Library/Audio/Plug-Ins/VST3/
+            - MBDX7-AU-mac.zip in ~/Library/Audio/Plug-Ins/Components/
+            - MBDX7-App-mac.zip in Applicazioni
+            Dopo la copia, nel Terminale:
+            `xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/MBDX7.vst3 ~/Library/Audio/Plug-Ins/Components/MBDX7.component /Applications/MBDX7.app`
+
+            **Windows** (64 bit)
+            - MBDX7-VST3-win.zip: la cartella MBDX7.vst3 in C:\Program Files\Common Files\VST3\
+            - MBDX7-App-win.zip: versione autonoma
+
+            **Linux** (64 bit)
+            - MBDX7-VST3-linux.zip in ~/.vst3/
+            - MBDX7-App-linux.zip: versione autonoma
+          files: dist/MBDX7-*.zip

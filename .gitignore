@@ -1,0 +1,6 @@
+build/
+# Mai nel repository: firmware, cartucce e RAM del DX7 sono dell'utente
+*.bin
+*.syx
+*.ram
+roms/
