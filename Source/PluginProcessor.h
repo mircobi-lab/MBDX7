@@ -45,6 +45,7 @@ public:
     void setDataSlider (int value);                           // 0-127
     void loadFactoryBankIntoMemory (int bank);                // 0-7 = ROM1A..ROM4B nella memoria interna
     void insertFactoryCartridge (int bank);                   // 0-7 come cartuccia
+    juce::String insertCartridgeFile (const juce::File& syx); // banco DX7 da 32 voci (.syx, 4104 byte) come cartuccia
     void requestPanic() { panicRequested = true; }
 
     // Stato letto dal pannello

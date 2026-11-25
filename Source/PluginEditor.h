@@ -31,12 +31,14 @@ public:
 private:
     void timerCallback() override;
     void chooseRomFolder();
+    void chooseCartridge();
+    juce::String cartMessage;
     void paintSevenSeg (juce::Graphics&, juce::Rectangle<float>, uint8_t segBits);
 
     MBDX7Processor& proc;
     mbstudio::ui::HardwareLookAndFeel lnf;
 
-    juce::TextButton romButton { "CARTELLA ROM" }, panicButton { "PANIC" };
+    juce::TextButton romButton { "CARTELLA ROM" }, panicButton { "PANIC" }, syxButton { "CARICA .SYX" };
     juce::Slider volume, data;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> volumeAttach;
     juce::ComboBox bankBox, cartBox;

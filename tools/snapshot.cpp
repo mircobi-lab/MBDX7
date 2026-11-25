@@ -42,6 +42,17 @@ int main (int argc, char** argv)
         }
     };
     run (2.0, {});
+    if (argc > 3)   // prova cartuccia: inserisce un .syx, preme MEMORY CRT e il tasto 1
+    {
+        auto err = proc.insertCartridgeFile (juce::File (argv[3]));
+        std::printf ("cartuccia: %s\n", err.isEmpty() ? "inserita" : err.toRawUTF8());
+        run (0.5, {});
+        proc.pressButton (Message::CtrlID::b_dot, true); run (0.2, {}); proc.pressButton (Message::CtrlID::b_dot, false); run (0.3, {});
+        proc.pressButton (Message::CtrlID::b_1, true); run (0.2, {}); proc.pressButton (Message::CtrlID::b_1, false); run (0.5, {});
+        auto d = proc.getDisplay();
+        std::printf ("display [%.16s] [%.16s]\n", d.line1, d.line2);
+        return 0;
+    }
     juce::MidiBuffer pc; pc.addEvent (juce::MidiMessage::programChange (1, argc > 2 ? std::atoi (argv[2]) : 0), 0);
     run (1.0, pc);
     std::unique_ptr<juce::AudioProcessorEditor> ed (proc.createEditor());

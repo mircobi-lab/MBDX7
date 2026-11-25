@@ -181,6 +181,21 @@ void MBDX7Processor::setDataSlider (int value)
 void MBDX7Processor::loadFactoryBankIntoMemory (int bank) { pendingBank = juce::jlimit (0, 7, bank); }
 void MBDX7Processor::insertFactoryCartridge (int bank)    { toSynth.load_cartridge_num ((uint8_t) juce::jlimit (0, 7, bank)); }
 
+juce::String MBDX7Processor::insertCartridgeFile (const juce::File& syx)
+{
+    // Controllo qui il formato, poi il firmware legge il file come una cartuccia inserita
+    juce::MemoryBlock mb;
+    if (! syx.loadFileAsData (mb)) return "FILE NON LEGGIBILE";
+    const auto* d = static_cast<const uint8_t*> (mb.getData());
+    if (mb.getSize() != 4104 || d[0] != 0xF0 || d[1] != 0x43 || d[3] != 0x09 || d[4] != 0x20 || d[5] != 0x00)
+        return "NON E' UN BANCO DX7 DA 32 VOCI (.SYX 4104 BYTE)";
+    const auto path = syx.getFullPathName().toStdString();
+    if (path.size() > 250) return "PERCORSO TROPPO LUNGO";
+    toSynth.cartridge (true);
+    toSynth.cartridge_file (reinterpret_cast<const uint8_t*> (path.data()), (uint8_t) path.size());
+    return {};
+}
+
 void MBDX7Processor::timerCallback()
 {
     // I messaggi per la GUI di VDX7 non servono qui: si svuota la coda e si legge lo stato

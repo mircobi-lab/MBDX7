@@ -49,9 +49,11 @@ MBDX7Editor::MBDX7Editor (MBDX7Processor& p) : AudioProcessorEditor (p), proc (p
     bankBox.setTextWhenNothingSelected ("SCEGLI");
     cartBox.setTextWhenNothingSelected ("NESSUNA");
     bankBox.onChange = [this] { if (bankBox.getSelectedId() > 0) proc.loadFactoryBankIntoMemory (bankBox.getSelectedId() - 1); };
-    cartBox.onChange = [this] { if (cartBox.getSelectedId() > 0) proc.insertFactoryCartridge (cartBox.getSelectedId() - 1); };
+    cartBox.onChange = [this] { if (cartBox.getSelectedId() > 0) { proc.insertFactoryCartridge (cartBox.getSelectedId() - 1); cartMessage = {}; repaint(); } };
     addAndMakeVisible (bankBox);
     addAndMakeVisible (cartBox);
+    addAndMakeVisible (syxButton);
+    syxButton.onClick = [this] { chooseCartridge(); };
 
     for (auto& k : leftKeys) addAndMakeVisible (keys.add (new PanelKey (proc, k.id, k.chr)));
     for (int i = 0; i < 32; ++i)
@@ -75,6 +77,21 @@ void MBDX7Editor::chooseRomFolder()
                               const auto f = fc.getResult();
                               if (f.isDirectory()) proc.loadRomFolder (f);
                               timerCallback();
+                          });
+}
+
+void MBDX7Editor::chooseCartridge()
+{
+    chooser = std::make_unique<juce::FileChooser> ("Banco DX7 da 32 voci (.syx)", proc.getRomFolder(), "*.syx;*.SYX");
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this] (const juce::FileChooser& fc)
+                          {
+                              const auto f = fc.getResult();
+                              if (! f.existsAsFile()) return;
+                              const auto err = proc.insertCartridgeFile (f);
+                              cartMessage = err.isEmpty() ? f.getFileNameWithoutExtension().toUpperCase() : err;
+                              cartBox.setSelectedId (0, juce::dontSendNotification);
+                              repaint();
                           });
 }
 
@@ -119,6 +136,7 @@ void MBDX7Editor::resized()
     bankLabel.setBounds (right.getX(), right.getY() + 28, 190, 18);
     bankBox.setBounds (right.getX(), right.getY() + 50, 190, 30);
     cartBox.setBounds (right.getX(), right.getY() + 120, 190, 30);
+    syxButton.setBounds (right.getX(), right.getY() + 156, 190, 28);
     top.removeFromRight (16);
     ledArea = top.removeFromLeft (120).withTrimmedTop (28).withHeight (110);
     top.removeFromLeft (14);
@@ -193,6 +211,9 @@ void MBDX7Editor::paint (juce::Graphics& g)
     ui::paintChip (g, { (float) lcdArea.getX(), (float) lcdArea.getY() - 28, 60, 18 }, "DISPLAY");
     ui::paintChip (g, { (float) bankBox.getX(), (float) bankBox.getY() - 28, 150, 18 }, "BANCO IN MEMORIA");
     ui::paintChip (g, { (float) cartBox.getX(), (float) cartBox.getY() - 28, 96, 18 }, "CARTUCCIA");
+    if (cartMessage.isNotEmpty())   // nome del file .syx inserito, o il motivo per cui non va
+        ui::paintPrinted (g, { (float) cartBox.getX() + 104, (float) cartBox.getY() - 28, 86, 18 }, cartMessage, 11.f,
+                          juce::Justification::centredRight, C::printDim);
 
     ui::paintRecess (g, ledArea.toFloat());
     auto la = ledArea.toFloat().reduced (14, 18);
