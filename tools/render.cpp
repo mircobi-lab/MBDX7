@@ -26,11 +26,13 @@ int main (int argc, char** argv) {
     int bank = argc > 3 ? std::atoi (argv[3]) : 4, voice = argc > 4 ? std::atoi (argv[4]) : 0;
     const int sr = 48000;
     DX7Synth synth (nullptr);
+    App_ToSynth toSynth; App_ToGui toGui;          // code dei messaggi, come nel plugin
+    synth.toSynth = &toSynth; synth.toGui = &toGui;
     synth.setSampleRate (sr);
     synth.start();
     synth.dx7.setBank (bank);
     std::vector<float> out;
-    auto runSeconds = [&] (double sec) { int bufs = (int) (sec * sr / Synth::BufSize); for (int i = 0; i < bufs; ++i) { synth.run(); out.insert (out.end(), synth.outputBuffer, synth.outputBuffer + Synth::BufSize); } };
+    auto runSeconds = [&] (double sec) { int bufs = (int) (sec * sr / Synth::BufSize); for (int i = 0; i < bufs; ++i) { synth.run(); Message m; while (toGui.pop (m)) {} out.insert (out.end(), synth.outputBuffer, synth.outputBuffer + Synth::BufSize); } };
     runSeconds (1.5); // avvio del firmware
     uint8_t pc[2] = { 0xC0, (uint8_t) voice }; synth.queueMidiRx (2, pc);
     runSeconds (0.3);
@@ -45,6 +47,7 @@ int main (int argc, char** argv) {
     rms = std::sqrt (rms / (out.size() - start));
     float boot = 0; for (size_t i = 0; i < start; ++i) boot = std::fmax (boot, std::fabs (out[i]));
     std::printf ("banco %d voce %d: picco %.3f  rms %.4f  NaN %zu  (picco durante l'avvio %.4f)\n", bank, voice, peak, rms, nans, boot);
+    std::printf ("display: [%.16s] [%.16s]  led: %02X %02X\n", synth.dx7.lcd.line1, synth.dx7.lcd.line2, synth.dx7.P_LED2, synth.dx7.P_LED1);
     writeWav (argv[2], out, sr);
     return 0;
 }
