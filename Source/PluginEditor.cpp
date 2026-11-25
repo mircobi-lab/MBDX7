@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "AlgorithmChart.h"
 
 namespace ui = mbstudio::ui;
 namespace C = mbstudio::ui::colours;
@@ -18,7 +19,7 @@ const LeftKey leftKeys[8] {
     { Message::CtrlID::b_dot,  "MEMORY CRT",     "." },
     { Message::CtrlID::b_sp,   "FUNCTION",       "SP" },
 };
-constexpr int W = 1060, H = 470;
+constexpr int W = 1060, H = 716;
 }
 
 MBDX7Editor::MBDX7Editor (MBDX7Processor& p) : AudioProcessorEditor (p), proc (p)
@@ -124,6 +125,12 @@ void MBDX7Editor::resized()
     lcdArea = top.withTrimmedTop (28).withHeight (110);
 
     r.removeFromTop (16);
+    auto algRow = r.removeFromTop (222);
+    bigAlgArea = algRow.removeFromLeft (4 * 62 + 10);
+    algRow.removeFromLeft (14);
+    algGridArea = algRow;
+
+    r.removeFromTop (16);
     auto bottom = r.removeFromTop (190);
     leftKeysArea = bottom.removeFromLeft (4 * 62 + 10);
     for (int i = 0; i < 8; ++i)
@@ -209,6 +216,45 @@ void MBDX7Editor::paint (juce::Graphics& g)
                 g.drawText (juce::String::charToString ((juce::juce_wchar) (unsigned char) c), cell, juce::Justification::centred, false);
             }
         }
+
+    // Algoritmi: quello in uso in grande, e la tabella dei 32 come sul pannello del DX7
+    const float line3Y = (float) bigAlgArea.getY() - 8;
+    ui::paintEngravedLine (g, { 16, line3Y }, { (float) getWidth() - 16, line3Y });
+    ui::paintChip (g, { (float) bigAlgArea.getX(), (float) bigAlgArea.getY() + 4, 86, 18 }, "ALGORITMO");
+    {
+        // LED degli operatori accesi (tasti 1-6 in EDIT)
+        auto leds = juce::Rectangle<float> ((float) bigAlgArea.getX() + 96, (float) bigAlgArea.getY() + 4, 162, 18);
+        ui::paintPrinted (g, leds.removeFromLeft (34), "OP", 12.f, juce::Justification::centredLeft, C::printDim);
+        for (int op = 1; op <= 6; ++op)
+        {
+            const bool on = ok && ((shown.operatorsOn >> (6 - op)) & 1);
+            auto cell = leds.removeFromLeft (21);
+            ui::paintLed (g, { cell.getX() + 4, cell.getCentreY() }, 3.f, on ? C::ledGreen : C::ledOff, on ? 0.6f : 0.f);
+            ui::paintPrinted (g, cell.withTrimmedLeft (11), juce::String (op), 11.f, juce::Justification::centredLeft, C::printDim);
+        }
+    }
+    auto big = bigAlgArea.toFloat().withTrimmedTop (30);
+    ui::paintRecess (g, big);
+    mbdx7::paintAlgorithm (g, big.reduced (10, 6), shown.algorithm, false, ok, shown.operatorsOn, ok ? shown.feedback : -1);
+
+    ui::paintChip (g, { (float) algGridArea.getX(), (float) algGridArea.getY() + 4, 110, 18 }, "32 ALGORITMI");
+    auto grid = algGridArea.toFloat().withTrimmedTop (30);
+    ui::paintRecess (g, grid);
+    grid = grid.reduced (4, 4);
+    const float gw = grid.getWidth() / 16.f, chh = grid.getHeight() / 2.f;
+    for (int a = 0; a < 32; ++a)
+    {
+        juce::Rectangle<float> cell (grid.getX() + (a % 16) * gw, grid.getY() + (a / 16) * chh, gw, chh);
+        const bool current = ok && a == shown.algorithm;
+        if (current)
+        {
+            g.setColour (C::keyTop);
+            g.fillRect (cell.reduced (1));
+            g.setColour (C::ledBlue.withAlpha (0.8f));
+            g.drawRect (cell.reduced (1), 1.f);
+        }
+        mbdx7::paintAlgorithm (g, cell.reduced (3, 2), a, true, current, current ? shown.operatorsOn : 0x3F, -1);
+    }
 
     const float line2Y = (float) leftKeysArea.getY() - 8;
     ui::paintEngravedLine (g, { 16, line2Y }, { (float) getWidth() - 16, line2Y });

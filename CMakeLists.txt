@@ -83,7 +83,7 @@ juce_add_plugin(MBDX7
 include(MBStudioUI/MBStudioUI.cmake)
 mbstudio_ui_add(MBDX7)
 
-target_sources(MBDX7 PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_sources(MBDX7 PRIVATE Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/AlgorithmChart.cpp)
 
 target_compile_definitions(MBDX7 PUBLIC
     JUCE_WEB_BROWSER=0
@@ -100,3 +100,14 @@ target_link_libraries(MBDX7
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags)
+
+# Prova del pannello senza DAW (solo per lo sviluppo, non va nelle release)
+option(MBDX7_SNAPSHOT "Compila lo strumento di prova del pannello" OFF)
+if(MBDX7_SNAPSHOT)
+    juce_add_gui_app(MBDX7Snapshot PRODUCT_NAME "MBDX7 Snapshot")
+    mbstudio_ui_add(MBDX7Snapshot)
+    target_sources(MBDX7Snapshot PRIVATE tools/snapshot.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/AlgorithmChart.cpp)
+    target_compile_definitions(MBDX7Snapshot PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1 JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+        JucePlugin_Name="MBDX7" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=1 JucePlugin_IsMidiEffect=0)
+    target_link_libraries(MBDX7Snapshot PRIVATE mbdx7_core juce::juce_audio_utils)
+endif()

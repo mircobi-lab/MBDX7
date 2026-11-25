@@ -48,7 +48,7 @@ public:
     void requestPanic() { panicRequested = true; }
 
     // Stato letto dal pannello
-    struct Display { char line1[17] {}; char line2[17] {}; uint8_t led1 = 0xFF, led2 = 0xFF; };
+    struct Display { char line1[17] {}; char line2[17] {}; uint8_t led1 = 0xFF, led2 = 0xFF; int algorithm = 0, feedback = 0; uint8_t operatorsOn = 0x3F; };
     Display getDisplay() const { const juce::SpinLock::ScopedLockType l (displayLock); return display; }
 
     juce::AudioProcessorValueTreeState params;

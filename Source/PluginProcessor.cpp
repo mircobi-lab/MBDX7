@@ -197,6 +197,12 @@ void MBDX7Processor::timerCallback()
             std::memcpy (d.line2, synth->dx7.lcd.line2, 16);
             d.led1 = synth->dx7.P_LED1;
             d.led2 = synth->dx7.P_LED2;
+            // Voce in modifica nella RAM del firmware v1.8 (disassemblato di ajxs):
+            // 0x2000 + 134 algoritmo, + 135 feedback; 0x209B operatori accesi (bit 5 = OP1 ... bit 0 = OP6)
+            const uint8_t* mem = synth->dx7.memory;
+            d.algorithm = mem[0x2000 + 134] & 31;
+            d.feedback = mem[0x2000 + 135] & 7;
+            d.operatorsOn = mem[0x209B] & 0x3F;
         }
     }
     const juce::SpinLock::ScopedLockType l (displayLock);

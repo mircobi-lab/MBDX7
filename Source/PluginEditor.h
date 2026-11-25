@@ -50,7 +50,7 @@ private:
     bool ok = false;
     int panicFlash = 0;
 
-    juce::Rectangle<int> lcdArea, ledArea, leftKeysArea, numKeysArea, headerArea;
+    juce::Rectangle<int> lcdArea, ledArea, leftKeysArea, numKeysArea, headerArea, bigAlgArea, algGridArea;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MBDX7Editor)
 };
