@@ -10,4 +10,5 @@ namespace mbdx7 {
 std::string loadRoms (const std::string& folder);
 bool firmwareLoaded();
 bool voicesLoaded();
+int voiceBanks();   // quanti banchi da 4096 byte ha voices.bin (0-8)
 }

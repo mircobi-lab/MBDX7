@@ -2,6 +2,7 @@
 #include "PluginEditor.h"
 #include "RomStore.h"
 #include <cmath>
+#include <algorithm>
 
 namespace
 {
@@ -58,14 +59,19 @@ juce::String MBDX7Processor::loadRomFolder (const juce::File& folder)
         synth->start();                                   // senza file di RAM: memoria pulita, A440
         if (pendingRam.getSize() == (size_t) ramSize)
             std::memcpy (synth->dx7.memory + ramStart, pendingRam.getData(), ramSize);
-        else if (mbdx7::voicesLoaded())
-            synth->dx7.setBank (0);                       // ROM1A nella memoria interna
+        else
+            for (int b = 0; b < mbdx7::voiceBanks(); ++b) // primo banco non vuoto nella memoria interna
+                if (std::any_of (mbdx7_voices + b * 4096, mbdx7_voices + (b + 1) * 4096, [] (uint8_t v) { return v != 0; }))
+                {
+                    synth->dx7.setBank (b);
+                    break;
+                }
         boffset = Synth::BufSize;
         running = true;
     }
 
     const juce::SpinLock::ScopedLockType sl (statusLock);
-    romStatus = err.isEmpty() ? (mbdx7::voicesLoaded() ? "FIRMWARE OK" : "FIRMWARE OK, VOICES.BIN ASSENTE")
+    romStatus = err.isEmpty() ? (mbdx7::voicesLoaded() ? "FIRMWARE OK, BANCHI " + juce::String (mbdx7::voiceBanks()) + "/8" : "FIRMWARE OK, VOICES.BIN ASSENTE")
                               : err.toUpperCase();
     return err;
 }
@@ -112,7 +118,7 @@ void MBDX7Processor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiB
 
     if (panicRequested.exchange (false)) sendPanic();
     const int bank = pendingBank.exchange (-1);
-    if (bank >= 0 && mbdx7::voicesLoaded()) synth->dx7.setBank (bank);
+    if (bank >= 0 && bank < mbdx7::voiceBanks()) synth->dx7.setBank (bank);
 
     float* out = buffer.getWritePointer (0);
     int written = 0;

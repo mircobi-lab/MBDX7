@@ -19,7 +19,7 @@ oppure nella cartella scelta col tasto CARTELLA ROM.
 | File | Dimensione | Cosa è |
 | --- | --- | --- |
 | `firmware.bin` | 16384 byte | firmware del DX7 (v1.8, oppure Special Edition) |
-| `voices.bin` | 32768 byte | gli 8 banchi ROM1A…ROM4B uno dopo l'altro, 4096 byte ciascuno, nel formato della memoria del DX7 |
+| `voices.bin` | da 4096 a 32768 byte | da 1 a 8 banchi (ROM1A, ROM1B, … ROM4B) uno dopo l'altro, 4096 byte ciascuno, nel formato delle cartucce DX7; i banchi mancanti restano vuoti |
 
 Senza `voices.bin` il DX7 parte lo stesso, con la memoria interna vuota.
 
