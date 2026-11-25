@@ -85,8 +85,10 @@ jobs:
           sudo apt-get install -y ninja-build libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxext-dev libxcomposite-dev libfreetype-dev libgl1-mesa-dev xvfb
       - name: Configura e compila
         run: |
+          # gli header di FreeType servono gia' in configurazione (juceaide si compila li')
+          export CPATH=/usr/include/freetype2
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          CPATH=/usr/include/freetype2 cmake --build build --target MBDX7_VST3 MBDX7_Standalone mbdx7_render
+          cmake --build build --target MBDX7_VST3 MBDX7_Standalone mbdx7_render
       - name: Controllo con pluginval
         run: |
           curl -sSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
@@ -104,7 +106,8 @@ jobs:
 
   release:
     name: Pubblica in Releases
-    if: github.ref == 'refs/heads/main'
+    # pubblica cio' che e' riuscito: basta che il Mac sia andato a buon fine
+    if: always() && github.ref == 'refs/heads/main' && needs.mac.result == 'success'
     needs: [mac, windows, linux]
     runs-on: ubuntu-latest
     permissions:
@@ -139,3 +142,4 @@ jobs:
             - MBDX7-VST3-linux.zip in ~/.vst3/
             - MBDX7-App-linux.zip: versione autonoma
           files: dist/MBDX7-*.zip
+          fail_on_unmatched_files: false

@@ -47,6 +47,8 @@ FetchContent_MakeAvailable(libsamplerate)
 add_library(mbdx7_core STATIC
     core/dx7.cc core/HD6303R.cc core/HD6303R_inst.cc core/Synth.cc core/RomStore.cc)
 target_include_directories(mbdx7_core PUBLIC core)
+# M_PI e le altre costanti di <cmath> anche con il compilatore Microsoft
+target_compile_definitions(mbdx7_core PUBLIC _USE_MATH_DEFINES)
 target_link_libraries(mbdx7_core PUBLIC samplerate)
 if(MSVC)
     target_compile_options(mbdx7_core PRIVATE /W1 /wd4244 /wd4267 /wd4305)
