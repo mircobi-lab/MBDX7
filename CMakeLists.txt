@@ -35,6 +35,8 @@ set(LIBSAMPLERATE_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(LIBSAMPLERATE_INSTALL OFF CACHE BOOL "" FORCE)
 set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+# CMake 4 non accetta piu' il minimo 3.1 dichiarato da libsamplerate 0.2.2
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 FetchContent_Declare(libsamplerate
     GIT_REPOSITORY https://github.com/libsndfile/libsamplerate.git
     GIT_TAG 0.2.2
