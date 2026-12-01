@@ -1,6 +1,7 @@
 #include "PluginEditor.h"
 #include "AlgorithmChart.h"
 
+#include "MBStudioAccess.h"
 namespace ui = mbstudio::ui;
 namespace C = mbstudio::ui::colours;
 
@@ -36,7 +37,7 @@ MBDX7Editor::MBDX7Editor (MBDX7Processor& p) : AudioProcessorEditor (p), proc (p
     volume.setSliderStyle (juce::Slider::RotaryVerticalDrag);
     volume.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
     addAndMakeVisible (volume);
-    volumeAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.params, "volume", volume);
+    volumeAttach = mbstudio::ui::attach<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.params, "volume", volume);
 
     data.setSliderStyle (juce::Slider::LinearVertical);
     data.setTextBoxStyle (juce::Slider::NoTextBox, false, 0, 0);
@@ -64,6 +65,10 @@ MBDX7Editor::MBDX7Editor (MBDX7Processor& p) : AudioProcessorEditor (p), proc (p
     setSize (W, H);
     startTimerHz (30);
     timerCallback();
+
+    // regole Apple: VoiceOver e Tab su tutti i controlli, menu standard nell'app Standalone del Mac
+    mbstudio::ui::makeAccessible (*this);
+    mbstudio::ui::installStandaloneMenu ();
 }
 
 MBDX7Editor::~MBDX7Editor() { stopTimer(); setLookAndFeel (nullptr); }
