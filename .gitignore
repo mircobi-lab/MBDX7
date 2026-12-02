@@ -4,3 +4,6 @@ build/
 *.syx
 *.ram
 roms/
+
+# grafo di graphify, si rigenera con: graphify update .
+graphify-out/
