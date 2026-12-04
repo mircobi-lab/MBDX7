@@ -2,6 +2,7 @@
 #include "AlgorithmChart.h"
 
 #include "MBStudioAccess.h"
+#include "MBStudioLookAndFeel.h"
 namespace ui = mbstudio::ui;
 namespace C = mbstudio::ui::colours;
 
@@ -94,7 +95,7 @@ void MBDX7Editor::chooseCartridge()
                               const auto f = fc.getResult();
                               if (! f.existsAsFile()) return;
                               const auto err = proc.insertCartridgeFile (f);
-                              cartMessage = err.isEmpty() ? f.getFileNameWithoutExtension().toUpperCase() : err;
+                              cartMessage = err.isEmpty() ? mbstudio::ui::upper (f.getFileNameWithoutExtension()) : err;
                               cartBox.setSelectedId (0, juce::dontSendNotification);
                               repaint();
                           });
