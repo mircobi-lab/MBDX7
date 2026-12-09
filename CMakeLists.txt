@@ -82,7 +82,8 @@ juce_add_plugin(MBDX7
     COPY_PLUGIN_AFTER_BUILD FALSE
     VST3_CATEGORIES Instrument Synth
     AU_MAIN_TYPE kAudioUnitType_MusicDevice
-    HARDENED_RUNTIME_ENABLED TRUE)
+    HARDENED_RUNTIME_ENABLED TRUE
+    ICON_BIG "${CMAKE_CURRENT_SOURCE_DIR}/Assets/brand/mbdx7_icon.png")
 
 include(MBStudioUI/MBStudioUI.cmake)
 mbstudio_ui_add(MBDX7)
